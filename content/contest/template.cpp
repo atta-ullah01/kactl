@@ -1,6 +1,12 @@
 #include <bits/stdc++.h>
 using namespace std;
 
+#ifdef LOCAL
+#define debug(x) cerr << __LINE__ << " | " << #x << " = " << x << endl
+#else
+#define debug(x)
+#endif
+
 #define rep(i, a, b) for(int i = a; i < (b); ++i)
 #define all(x) begin(x), end(x)
 #define sz(x) (int)(x).size()

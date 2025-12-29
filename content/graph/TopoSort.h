@@ -11,11 +11,20 @@
  */
 #pragma once
 
-vi topoSort(const vector<vi>& gr) {
-	vi indeg(sz(gr)), q;
-	for (auto& li : gr) for (int x : li) indeg[x]++;
-	rep(i,0,sz(gr)) if (indeg[i] == 0) q.push_back(i);
-	rep(j,0,sz(q)) for (int x : gr[q[j]])
-		if (--indeg[x] == 0) q.push_back(x);
-	return q;
+// Topological sort (returns empty vector if the graph has a cycle)
+vector<int> topo_sort(const vector<vector<int>>& g) {
+    int n = g.size();
+    vector<int> indeg(n), q;
+    for (int u = 0; u < n; u++)
+        for (int v : g[u]) indeg[v]++;
+
+    for (int i = 0; i < n; i++)
+        if (indeg[i] == 0) q.push_back(i);
+
+    for (int i = 0; i < (int)q.size(); i++)
+        for (int v : g[q[i]])
+            if (--indeg[v] == 0) q.push_back(v);
+
+    if ((int)q.size() != n) return {}; // cycle
+    return q;
 }

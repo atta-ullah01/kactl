@@ -15,27 +15,40 @@
  */
 #pragma once
 
-vi val, comp, z, cont;
-int Time, ncomps;
-template<class G, class F> int dfs(int j, G& g, F& f) {
-	int low = val[j] = ++Time, x; z.push_back(j);
-	for (auto e : g[j]) if (comp[e] < 0)
-		low = min(low, val[e] ?: dfs(e,g,f));
+vector<int> d, comp, st;
+int tim = 0, sc = 0;
 
-	if (low == val[j]) {
-		do {
-			x = z.back(); z.pop_back();
-			comp[x] = ncomps;
-			cont.push_back(x);
-		} while (x != j);
-		f(cont); cont.clear();
-		ncomps++;
-	}
-	return val[j] = low;
+template<class G,class F>
+int dfs(int u,const G& g,F& f){
+    int low = d[u] = ++tim;
+    st.push_back(u);
+    for(int v:g[u]) if(comp[v]<0){
+        if(!d[v]) low = min(low, dfs(v,g,f));
+        else low = min(low, d[v]);
+    }
+    if(low==d[u]){
+        vector<int> c;
+        while(true){
+            int x = st.back(); st.pop_back();
+            comp[x]=sc; c.push_back(x);
+            if(x==u) break;
+        }
+        f(c);
+        sc++;
+    }
+    return low;
 }
-template<class G, class F> void scc(G& g, F f) {
-	int n = sz(g);
-	val.assign(n, 0); comp.assign(n, -1);
-	Time = ncomps = 0;
-	rep(i,0,n) if (comp[i] < 0) dfs(i, g, f);
+
+template<class G,class F>
+void scc(const G& g,F f){
+    int n=g.size();
+    d.assign(n,0); comp.assign(n,-1);
+    st.clear(); tim=sc=0;
+    for(int i=0;i<n;i++) if(comp[i]<0) dfs(i,g,f);
 }
+
+/*
+* scc(g,[&](const vector<int>& c){
+* callback receives each SCC (as a vector of nodes
+* });
+*/

@@ -11,28 +11,43 @@
  */
 #pragma once
 
-vector<vi> treeJump(vi& P){
-	int on = 1, d = 1;
-	while(on < sz(P)) on *= 2, d++;
-	vector<vi> jmp(d, P);
-	rep(i,1,d) rep(j,0,sz(P))
-		jmp[i][j] = jmp[i-1][jmp[i-1][j]];
-	return jmp;
+const int N = 200000;
+const int LOG = 20;
+vector<int> g[N];
+int up[N][LOG];
+int depth[N];
+
+void dfs(int v, int p) {
+    up[v][0] = p;
+    for (int j = 1; j < LOG; j++)
+        up[v][j] = (up[v][j-1] == -1) ? -1 : up[ up[v][j-1] ][j-1];
+
+    for (int to : g[v]) if (to != p) {
+        depth[to] = depth[v] + 1;
+        dfs(to, v);
+    }
 }
 
-int jmp(vector<vi>& tbl, int nod, int steps){
-	rep(i,0,sz(tbl))
-		if(steps&(1<<i)) nod = tbl[i][nod];
-	return nod;
+int kth_ancestor(int v, int k) {
+    for (int j = 0; j < LOG; j++)
+        if (k & (1<<j)) {
+            v = up[v][j];
+            if (v == -1) break;
+        }
+    return v;
 }
 
-int lca(vector<vi>& tbl, vi& depth, int a, int b) {
-	if (depth[a] < depth[b]) swap(a, b);
-	a = jmp(tbl, a, depth[a] - depth[b]);
-	if (a == b) return a;
-	for (int i = sz(tbl); i--;) {
-		int c = tbl[i][a], d = tbl[i][b];
-		if (c != d) a = c, b = d;
-	}
-	return tbl[0][a];
+int lca(int a, int b) {
+    if (depth[a] < depth[b]) swap(a, b);
+    int d = depth[a] - depth[b];
+    a = kth_ancestor(a, d);
+
+    if (a == b) return a;
+
+    for (int j = LOG-1; j >= 0; j--)
+        if (up[a][j] != up[b][j]) {
+            a = up[a][j];
+            b = up[b][j];
+        }
+    return up[a][0];
 }

@@ -15,51 +15,58 @@
  */
 #pragma once
 
-#include "../data-structures/LazySegmentTree.h"
+const int N = 2e5 + 5;
+int n;
+int T[2 * N];
+vector<int> g[N];
+int dep[N], par[N], pos[N], head[N];
 
-template <bool VALS_EDGES> struct HLD {
-	int N, tim = 0;
-	vector<vi> adj;
-	vi par, siz, rt, pos;
-	Node *tree;
-	HLD(vector<vi> adj_)
-		: N(sz(adj_)), adj(adj_), par(N, -1), siz(N, 1),
-		  rt(N),pos(N),tree(new Node(0, N)){ dfsSz(0); dfsHld(0); }
-	void dfsSz(int v) {
-		for (int& u : adj[v]) {
-			adj[u].erase(find(all(adj[u]), v));
-			par[u] = v;
-			dfsSz(u);
-			siz[v] += siz[u];
-			if (siz[u] > siz[adj[v][0]]) swap(u, adj[v][0]);
-		}
-	}
-	void dfsHld(int v) {
-		pos[v] = tim++;
-		for (int u : adj[v]) {
-			rt[u] = (u == adj[v][0] ? rt[v] : u);
-			dfsHld(u);
-		}
-	}
-	template <class B> void process(int u, int v, B op) {
-		for (;; v = par[rt[v]]) {
-			if (pos[u] > pos[v]) swap(u, v);
-			if (rt[u] == rt[v]) break;
-			op(pos[rt[v]], pos[v] + 1);
-		}
-		op(pos[u] + VALS_EDGES, pos[v] + 1);
-	}
-	void modifyPath(int u, int v, int val) {
-		process(u, v, [&](int l, int r) { tree->add(l, r, val); });
-	}
-	int queryPath(int u, int v) { // Modify depending on problem
-		int res = -1e9;
-		process(u, v, [&](int l, int r) {
-				res = max(res, tree->query(l, r));
-		});
-		return res;
-	}
-	int querySubtree(int v) { // modifySubtree is similar
-		return tree->query(pos[v] + VALS_EDGES, pos[v] + siz[v]);
-	}
-};
+void upd(int p, int v) {
+    for (T[p += n] = v; p > 1; p >>= 1)
+        T[p >> 1] = max(T[p], T[p ^ 1]);
+}
+
+int qr(int l, int r) {
+    int res = INT_MIN; r++;
+    for (l += n, r += n; l < r; l >>= 1, r >>= 1) {
+        if (l & 1) res = max(res, T[l++]);
+        if (r & 1) res = max(res, T[--r]);
+    }
+    return res;
+}
+
+int dfs(int u, int p = -1, int d = 0) {
+    dep[u] = d; par[u] = p;
+    int sz = 1, mx = 0, q = -1;
+    for (int i = 0; i < (int)g[u].size(); ++i) {
+        int v = g[u][i];
+        if (v == p) continue;
+        int s = dfs(v, u, d + 1);
+        if (s > mx) mx = s, q = i;
+        sz += s;
+    }
+    if (q >= 0) swap(g[u][0], g[u][q]);
+    return sz;
+}
+
+void decomp(int u, int p = -1, int h = 1) {
+    static int t = 0;
+    pos[u] = t++; head[u] = h;
+    for (int i = 0; i < (int)g[u].size(); ++i) {
+        int v = g[u][i];
+        if (v == p) continue;
+        if (i == 0) decomp(v, u, h);
+        else decomp(v, u, v);
+    }
+}
+
+int query_path(int u, int v) {
+    int res = INT_MIN;
+    while (head[u] != head[v]) {
+        if (dep[head[u]] < dep[head[v]]) swap(u, v);
+        res = max(res, qr(pos[head[u]], pos[u]));
+        u = par[head[u]];
+    }
+    if (dep[u] < dep[v]) swap(u, v);
+    return max(res, qr(pos[v], pos[u]));
+}
